@@ -65,20 +65,46 @@ export default function ProductSearch() {
   };
 
   const handleBarcodeScan = async (scannedCode) => {
+    const cleanCode = String(scannedCode).trim();
+
     const { data, error } = await supabase
       .from("productos")
       .select("*")
-      .eq("codigo_barras", scannedCode)
+      .eq("codigo_barras", cleanCode)
       .limit(1);
 
-    if (!error && data && data.length > 0) {
-      handleAddToCart(data[0]);
+    if (error) {
+      console.error("Error buscando código:", error);
+      return;
+    }
+
+    if (data && data.length > 0) {
+      addToCart(data[0]);
     } else {
-      alert(
-        `No se encontró ningún producto registrado con el código: ${scannedCode}`,
-      );
+      alert(`Producto no encontrado en inventario con el código: ${cleanCode}`);
     }
   };
+
+  // Escuchar escaneos remotos desde el celular (Modo Pistola)
+  const scanHandlerRef = useRef(handleBarcodeScan);
+  useEffect(() => {
+    scanHandlerRef.current = handleBarcodeScan;
+  });
+
+  useEffect(() => {
+    const channel = supabase
+      .channel("pos-escaner-remoto")
+      .on("broadcast", { event: "barcode_scanned" }, ({ payload }) => {
+        if (payload?.code) {
+          scanHandlerRef.current(payload.code);
+        }
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const handleSearchKeyDown = (e) => {
     if (e.key === "Enter" && products.length > 0) {
