@@ -66,6 +66,7 @@ export default function ProductSearch() {
 
   const handleBarcodeScan = async (scannedCode) => {
     const cleanCode = String(scannedCode).trim();
+    console.log("1. Código recibido en Ventas:", cleanCode);
 
     const { data, error } = await supabase
       .from("productos")
@@ -78,6 +79,8 @@ export default function ProductSearch() {
       return;
     }
 
+    console.log("2. Producto encontrado en Supabase:", data);
+
     if (data && data.length > 0) {
       addToCart(data[0]);
     } else {
@@ -85,7 +88,6 @@ export default function ProductSearch() {
     }
   };
 
-  // Escuchar escaneos remotos desde el celular (Modo Pistola)
   const scanHandlerRef = useRef(handleBarcodeScan);
   useEffect(() => {
     scanHandlerRef.current = handleBarcodeScan;
@@ -95,11 +97,14 @@ export default function ProductSearch() {
     const channel = supabase
       .channel("pos-escaner-remoto")
       .on("broadcast", { event: "barcode_scanned" }, ({ payload }) => {
+        console.log("0. Señal recibida desde Modo Pistola:", payload);
         if (payload?.code) {
           scanHandlerRef.current(payload.code);
         }
       })
-      .subscribe();
+      .subscribe((status) => {
+        console.log("Estado del canal en Ventas:", status);
+      });
 
     return () => {
       supabase.removeChannel(channel);
