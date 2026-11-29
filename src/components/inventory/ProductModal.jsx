@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
-import { X, Save, Percent, Scale } from "lucide-react";
+import { X, Save, Percent, Scale, Camera } from "lucide-react";
 import { useProductStore } from "../../store/productStore";
 import { useConfigStore } from "../../store/configStore";
+import BarcodeScannerModal from "../ui/BarcodeScannerModal";
+import { supabase } from "../../services/supabase";
 
 const initialState = {
   descripcion: "",
@@ -23,6 +25,7 @@ export default function ProductModal({ isOpen, onClose, productToEdit }) {
   const { addProduct, updateProduct } = useProductStore();
   const { tasaBcv } = useConfigStore();
   const tasa = parseFloat(tasaBcv) || 1;
+  const [isScannerOpen, setIsScannerOpen] = useState(false);
 
   useEffect(() => {
     if (productToEdit) {
@@ -40,6 +43,24 @@ export default function ProductModal({ isOpen, onClose, productToEdit }) {
       setFormData(initialState);
     }
   }, [productToEdit, isOpen, tasa]);
+
+  // Recibir código de barras desde el celular (Modo Pistola) mientras el modal esté abierto
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const channel = supabase
+      .channel("pos-escaner-remoto")
+      .on("broadcast", { event: "barcode_scanned" }, ({ payload }) => {
+        if (payload?.code) {
+          setFormData((prev) => ({ ...prev, codigo_barras: payload.code }));
+        }
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [isOpen]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -176,13 +197,23 @@ export default function ProductModal({ isOpen, onClose, productToEdit }) {
                 <label className="block text-sm font-medium text-gray-400 mb-1">
                   Código de Barras
                 </label>
-                <input
-                  type="text"
-                  name="codigo_barras"
-                  value={formData.codigo_barras || ""}
-                  onChange={handleChange}
-                  className="w-full bg-gray-950 border border-gray-700 text-white rounded-lg px-4 py-2.5 focus:border-blue-500 outline-none"
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    name="codigo_barras"
+                    value={formData.codigo_barras || ""}
+                    onChange={handleChange}
+                    className="w-full bg-gray-950 border border-gray-700 text-white rounded-lg px-4 py-2.5 focus:border-blue-500 outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setIsScannerOpen(true)}
+                    className="px-3 py-2 bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-400 rounded-lg flex items-center justify-center shrink-0 transition-colors"
+                    title="Escanear código con cámara"
+                  >
+                    <Camera className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -329,6 +360,13 @@ export default function ProductModal({ isOpen, onClose, productToEdit }) {
           </div>
         </form>
       </div>
+      <BarcodeScannerModal
+        isOpen={isScannerOpen}
+        onClose={() => setIsScannerOpen(false)}
+        onScanSuccess={(code) =>
+          setFormData((prev) => ({ ...prev, codigo_barras: code }))
+        }
+      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   UserCircle,
   BarChart3,
   X,
+  Smartphone,
 } from "lucide-react";
 
 export default function Sidebar({ isOpen, onClose }) {
@@ -20,6 +21,7 @@ export default function Sidebar({ isOpen, onClose }) {
     { name: "Ventas", path: "/ventas", icon: ShoppingCart, show: true },
     { name: "Reportes", path: "/reportes", icon: BarChart3, show: true },
     { name: "Productos", path: "/productos", icon: Package, show: true },
+    { name: "Modo Pistola", path: "/escaner", icon: Smartphone, show: true },
     {
       name: "Usuarios",
       path: "/usuarios",
