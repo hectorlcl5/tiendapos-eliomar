@@ -1,18 +1,19 @@
-import { useEffect, useState } from 'react';
-import { Plus, Search, Edit2, Trash2, Package, DollarSign } from 'lucide-react';
-import { useProductStore } from '../store/productStore';
-import { useConfigStore } from '../store/configStore';
-import { useAuthStore } from '../store/authStore';
-import ProductModal from '../components/inventory/ProductModal';
+import { useEffect, useState } from "react";
+import { Plus, Search, Edit2, Trash2, Package, DollarSign } from "lucide-react";
+import { useProductStore } from "../store/productStore";
+import { useConfigStore } from "../store/configStore";
+import { useAuthStore } from "../store/authStore";
+import ProductModal from "../components/inventory/ProductModal";
 
 export default function Productos() {
-  const { products, isLoading, fetchProducts, deleteProduct, updateProduct } = useProductStore();
+  const { products, isLoading, fetchProducts, deleteProduct, updateProduct } =
+    useProductStore();
   const { tasaBcv, setTasaBcv } = useConfigStore();
   const { profile } = useAuthStore();
-  const isAdmin = profile?.rol === 'admin';
+  const isAdmin = profile?.rol === "admin";
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [tasaInput, setTasaInput] = useState(String(tasaBcv || ''));
+  const [searchTerm, setSearchTerm] = useState("");
+  const [tasaInput, setTasaInput] = useState(String(tasaBcv || ""));
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
 
@@ -21,14 +22,14 @@ export default function Productos() {
   }, [fetchProducts]);
 
   useEffect(() => {
-    setTasaInput(String(tasaBcv || ''));
+    setTasaInput(String(tasaBcv || ""));
   }, [tasaBcv]);
 
   const handleTasaChange = (e) => {
     if (!isAdmin) return;
     const rawValue = e.target.value;
     setTasaInput(rawValue);
-    const parsed = parseFloat(rawValue.replace(',', '.'));
+    const parsed = parseFloat(rawValue.replace(",", "."));
     if (!isNaN(parsed) && parsed > 0) {
       setTasaBcv(parsed);
     }
@@ -42,7 +43,7 @@ export default function Productos() {
         porcentaje_iva: product.porcentaje_iva || 16,
       });
     } catch (error) {
-      console.error('Error al actualizar IVA:', error.message);
+      console.error("Error al actualizar IVA:", error.message);
     }
   };
 
@@ -60,7 +61,7 @@ export default function Productos() {
 
   const handleDelete = async (id) => {
     if (!isAdmin) return;
-    if (window.confirm('¿Estás seguro de eliminar este producto?')) {
+    if (window.confirm("¿Estás seguro de eliminar este producto?")) {
       await deleteProduct(id);
     }
   };
@@ -80,11 +81,13 @@ export default function Productos() {
       {/* Encabezado */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-white mb-1">Inventario de Productos</h1>
+          <h1 className="text-3xl font-bold text-white mb-1">
+            Inventario de Productos
+          </h1>
           <p className="text-gray-400">
             {isAdmin
-              ? 'Administra tu catálogo, precios, IVA y tasa BCV'
-              : 'Consulta de precios y disponibilidad de inventario'}
+              ? "Administra tu catálogo, precios, IVA y tasa BCV"
+              : "Consulta de precios y disponibilidad de inventario"}
           </p>
         </div>
 
@@ -92,7 +95,9 @@ export default function Productos() {
           {/* Tasa BCV */}
           <div className="flex items-center bg-gray-900 border border-gray-800 rounded-xl px-3 py-2">
             <DollarSign className="w-4 h-4 text-emerald-400 mr-1.5" />
-            <span className="text-xs text-gray-400 mr-2 font-medium">Tasa BCV (Bs.):</span>
+            <span className="text-xs text-gray-400 mr-2 font-medium">
+              Tasa BCV (Bs.):
+            </span>
             <input
               type="text"
               inputMode="decimal"
@@ -145,13 +150,19 @@ export default function Productos() {
             <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 6 : 5} className="text-center py-10 text-gray-500">
+                  <td
+                    colSpan={isAdmin ? 6 : 5}
+                    className="text-center py-10 text-gray-500"
+                  >
                     Cargando inventario...
                   </td>
                 </tr>
               ) : filteredProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 6 : 5} className="text-center py-12 text-gray-500">
+                  <td
+                    colSpan={isAdmin ? 6 : 5}
+                    className="text-center py-12 text-gray-500"
+                  >
                     <Package className="w-10 h-10 mx-auto mb-2 opacity-20" />
                     No se encontraron productos.
                   </td>
@@ -164,10 +175,12 @@ export default function Productos() {
                   >
                     {/* Producto */}
                     <td className="px-6 py-4">
-                      <p className="font-bold text-white">{product.descripcion}</p>
+                      <p className="font-bold text-white">
+                        {product.descripcion}
+                      </p>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xs text-gray-500">
-                          {product.codigo_barras || 'Sin código'}
+                          {product.codigo_barras || "Sin código"}
                         </span>
                         {product.es_granel && (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">
@@ -188,7 +201,7 @@ export default function Productos() {
                         title={
                           product.aplica_iva
                             ? `IVA Activo (${product.porcentaje_iva || 16}%)`
-                            : 'Sin IVA'
+                            : "Sin IVA"
                         }
                       />
                     </td>
@@ -196,20 +209,20 @@ export default function Productos() {
                     {/* Costo */}
                     <td className="px-6 py-4 text-right">
                       <p className="text-gray-300 font-semibold">
-                        ${(product.costo || 0).toFixed(2)}
+                        Bs. {((product.costo || 0) * tasa).toFixed(2)}
                       </p>
                       <p className="text-xs text-gray-500 font-medium mt-0.5">
-                        Bs. {((product.costo || 0) * tasa).toFixed(2)}
+                        ${(product.costo || 0).toFixed(2)}
                       </p>
                     </td>
 
                     {/* Precio Venta */}
                     <td className="px-6 py-4 text-right">
                       <p className="font-bold text-blue-400">
-                        ${(product.precio_venta || 0).toFixed(2)}
+                        Bs. {((product.precio_venta || 0) * tasa).toFixed(2)}
                       </p>
                       <p className="text-xs text-gray-400 font-semibold mt-0.5">
-                        Bs. {((product.precio_venta || 0) * tasa).toFixed(2)}
+                        ${(product.precio_venta || 0).toFixed(2)}
                       </p>
                     </td>
 
@@ -217,13 +230,14 @@ export default function Productos() {
                     <td className="px-6 py-4 text-center">
                       <span
                         className={`px-3 py-1 rounded-full text-xs font-bold ${
-                          (product.stock_actual || 0) <= (product.stock_minimo || 0)
-                            ? 'bg-red-500/10 text-red-400 border border-red-500/20'
-                            : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                          (product.stock_actual || 0) <=
+                          (product.stock_minimo || 0)
+                            ? "bg-red-500/10 text-red-400 border border-red-500/20"
+                            : "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
                         }`}
                       >
                         {product.es_granel
-                          ? `${Number(product.stock_actual || 0).toFixed(3)} Kg`
+                          ? `${Number(product.stock_actual || 0).toLocaleString("es-VE", { maximumFractionDigits: 3 })} Kg`
                           : product.stock_actual || 0}
                       </span>
                     </td>
