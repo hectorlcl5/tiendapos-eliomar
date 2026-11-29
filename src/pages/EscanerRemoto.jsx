@@ -56,6 +56,7 @@ export default function EscanerRemoto() {
         Html5QrcodeSupportedFormats.CODE_39,
         Html5QrcodeSupportedFormats.QR_CODE,
       ],
+      useBarCodeDetectorIfSupported: true,
       verbose: false,
     });
 
@@ -65,8 +66,14 @@ export default function EscanerRemoto() {
       .start(
         { facingMode: "environment" },
         {
-          fps: 10,
-          qrbox: { width: 260, height: 150 },
+          fps: 15,
+          qrbox: { width: 280, height: 120 },
+          videoConstraints: {
+            facingMode: "environment",
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            advanced: [{ focusMode: "continuous" }],
+          },
         },
         (decodedText) => {
           const now = Date.now();
