@@ -11,6 +11,7 @@ export const useProductStore = create((set, get) => ({
       const { data, error } = await supabase
         .from('productos')
         .select('*')
+        .eq('activo', true)
         .order('descripcion', { ascending: true });
 
       if (error) throw error;
@@ -65,7 +66,7 @@ export const useProductStore = create((set, get) => ({
     try {
       const { error } = await supabase
         .from('productos')
-        .delete()
+        .update({ activo: false })
         .eq('id', id);
 
       if (error) throw error;

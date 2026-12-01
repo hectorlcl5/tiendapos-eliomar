@@ -28,7 +28,11 @@ export default function ProductSearch() {
 
       setLoading(true);
 
-      let query = supabase.from("productos").select("*").limit(12);
+      let query = supabase
+        .from("productos")
+        .select("*")
+        .eq("activo", true)
+        .limit(12);
 
       if (searchCode.trim().length > 0) {
         query = query.ilike("codigo_barras", `%${searchCode}%`);
@@ -71,6 +75,7 @@ export default function ProductSearch() {
     const { data, error } = await supabase
       .from("productos")
       .select("*")
+      .eq("activo", true)
       .eq("codigo_barras", cleanCode)
       .limit(1);
 
