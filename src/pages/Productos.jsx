@@ -1,30 +1,45 @@
 import { useEffect, useState } from "react";
-import { Plus, Search, Edit2, Trash2, Package, DollarSign } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Edit2,
+  Trash2,
+  Package,
+  DollarSign,
+  Archive,
+  RotateCcw,
+} from "lucide-react";
 import { useProductStore } from "../store/productStore";
 import { useConfigStore } from "../store/configStore";
 import { useAuthStore } from "../store/authStore";
 import ProductModal from "../components/inventory/ProductModal";
 
 export default function Productos() {
-  const { products, isLoading, fetchProducts, deleteProduct, updateProduct } =
-    useProductStore();
+  const {
+    products,
+    isLoading,
+    fetchProducts,
+    deleteProduct,
+    restoreProduct,
+    updateProduct,
+  } = useProductStore();
   const { tasaBcv, setTasaBcv, fetchTasaBcv } = useConfigStore();
   const { profile } = useAuthStore();
   const isAdmin = profile?.rol === "admin";
 
   const [searchTerm, setSearchTerm] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
   const [tasaInput, setTasaInput] = useState(String(tasaBcv || ""));
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
 
   useEffect(() => {
-    fetchProducts();
     fetchTasaBcv();
-  }, [fetchProducts, fetchTasaBcv]);
+  }, [fetchTasaBcv]);
 
   useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+    fetchProducts(showArchived);
+  }, [fetchProducts, showArchived]);
 
   useEffect(() => {
     setTasaInput(String(tasaBcv || ""));
@@ -41,7 +56,7 @@ export default function Productos() {
   };
 
   const handleToggleIva = async (product) => {
-    if (!isAdmin) return;
+    if (!isAdmin || showArchived) return;
     try {
       await updateProduct(product.id, {
         aplica_iva: !product.aplica_iva,
@@ -66,8 +81,23 @@ export default function Productos() {
 
   const handleDelete = async (id) => {
     if (!isAdmin) return;
-    if (window.confirm("¿Estás seguro de eliminar este producto?")) {
+    if (
+      window.confirm(
+        "¿Archivar este producto? Dejará de mostrarse en inventario y ventas, pero conservará su historial de reportes.",
+      )
+    ) {
       await deleteProduct(id);
+    }
+  };
+
+  const handleRestore = async (id) => {
+    if (!isAdmin) return;
+    if (
+      window.confirm(
+        "¿Restaurar este producto para que vuelva a estar disponible en inventario y ventas?",
+      )
+    ) {
+      await restoreProduct(id);
     }
   };
 
@@ -87,12 +117,14 @@ export default function Productos() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold text-white mb-1">
-            Inventario de Productos
+            {showArchived ? "Productos Archivados" : "Inventario de Productos"}
           </h1>
           <p className="text-gray-400">
-            {isAdmin
-              ? "Administra tu catálogo, precios, IVA y tasa BCV"
-              : "Consulta de precios y disponibilidad de inventario"}
+            {showArchived
+              ? "Productos desactivados (puedes restaurarlos al catálogo activo cuando quieras)"
+              : isAdmin
+                ? "Administra tu catálogo, precios, IVA y tasa BCV"
+                : "Consulta de precios y disponibilidad de inventario"}
           </p>
         </div>
 
@@ -113,8 +145,23 @@ export default function Productos() {
             />
           </div>
 
-          {/* Botón Nuevo Producto (Solo Admin) */}
+          {/* Botón Ver Archivados / Volver a Activos (Solo Admin) */}
           {isAdmin && (
+            <button
+              onClick={() => setShowArchived((prev) => !prev)}
+              className={`flex items-center font-bold px-4 py-2.5 rounded-xl border transition-colors ${
+                showArchived
+                  ? "bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30"
+                  : "bg-gray-900 border-gray-700 text-gray-300 hover:bg-gray-800"
+              }`}
+            >
+              <Archive className="w-4 h-4 mr-2" />
+              {showArchived ? "Ver Activos" : "Archivados"}
+            </button>
+          )}
+
+          {/* Botón Nuevo Producto (Solo Admin y en vista activa) */}
+          {isAdmin && !showArchived && (
             <button
               onClick={handleOpenNew}
               className="flex items-center bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2.5 rounded-xl transition-colors"
@@ -131,7 +178,11 @@ export default function Productos() {
         <Search className="w-5 h-5 text-gray-500 absolute left-4 top-1/2 -translate-y-1/2" />
         <input
           type="text"
-          placeholder="Buscar por nombre o código de barras..."
+          placeholder={
+            showArchived
+              ? "Buscar en productos archivados..."
+              : "Buscar por nombre o código de barras..."
+          }
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full bg-gray-900 border border-gray-800 text-white rounded-2xl pl-12 pr-4 py-3.5 outline-none focus:border-blue-500 transition-colors"
@@ -159,7 +210,7 @@ export default function Productos() {
                     colSpan={isAdmin ? 6 : 5}
                     className="text-center py-10 text-gray-500"
                   >
-                    Cargando inventario...
+                    Cargando productos...
                   </td>
                 </tr>
               ) : filteredProducts.length === 0 ? (
@@ -169,7 +220,9 @@ export default function Productos() {
                     className="text-center py-12 text-gray-500"
                   >
                     <Package className="w-10 h-10 mx-auto mb-2 opacity-20" />
-                    No se encontraron productos.
+                    {showArchived
+                      ? "No tienes productos archivados."
+                      : "No se encontraron productos."}
                   </td>
                 </tr>
               ) : (
@@ -201,7 +254,7 @@ export default function Productos() {
                         type="checkbox"
                         checked={Boolean(product.aplica_iva)}
                         onChange={() => handleToggleIva(product)}
-                        disabled={!isAdmin}
+                        disabled={!isAdmin || showArchived}
                         className="w-4 h-4 accent-blue-600 rounded cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                         title={
                           product.aplica_iva
@@ -250,22 +303,33 @@ export default function Productos() {
                     {/* Acciones (Solo Admin) */}
                     {isAdmin && (
                       <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end space-x-2">
+                        {showArchived ? (
                           <button
-                            onClick={() => handleOpenEdit(product)}
-                            className="p-2 rounded-lg bg-gray-800 hover:bg-blue-600/20 text-gray-400 hover:text-blue-400 transition-colors"
-                            title="Editar"
+                            onClick={() => handleRestore(product.id)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-colors"
+                            title="Restaurar producto al inventario activo"
                           >
-                            <Edit2 className="w-4 h-4" />
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            Restaurar
                           </button>
-                          <button
-                            onClick={() => handleDelete(product.id)}
-                            className="p-2 rounded-lg bg-gray-800 hover:bg-red-600/20 text-gray-400 hover:text-red-400 transition-colors"
-                            title="Eliminar"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
+                        ) : (
+                          <div className="flex items-center justify-end space-x-2">
+                            <button
+                              onClick={() => handleOpenEdit(product)}
+                              className="p-2 rounded-lg bg-gray-800 hover:bg-blue-600/20 text-gray-400 hover:text-blue-400 transition-colors"
+                              title="Editar"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(product.id)}
+                              className="p-2 rounded-lg bg-gray-800 hover:bg-red-600/20 text-gray-400 hover:text-red-400 transition-colors"
+                              title="Archivar"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     )}
                   </tr>

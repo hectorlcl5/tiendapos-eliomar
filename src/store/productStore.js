@@ -5,13 +5,13 @@ export const useProductStore = create((set, get) => ({
   products: [],
   isLoading: false,
 
-  fetchProducts: async () => {
+  fetchProducts: async (mostrarArchivados = false) => {
     set({ isLoading: true });
     try {
       const { data, error } = await supabase
         .from('productos')
         .select('*')
-        .eq('activo', true)
+        .eq('activo', !mostrarArchivados)
         .order('descripcion', { ascending: true });
 
       if (error) throw error;
@@ -75,6 +75,24 @@ export const useProductStore = create((set, get) => ({
       set({ products: products.filter((p) => p.id !== id) });
     } catch (error) {
       console.error('Error al eliminar producto:', error.message);
+      throw error;
+    }
+  },
+
+  restoreProduct: async (id) => {
+    try {
+      const { error } = await supabase
+        .from('productos')
+        .update({ activo: true })
+        .eq('id', id);
+
+      if (error) throw error;
+
+      const { products } = get();
+      // Lo quitamos de la lista actual de archivados porque ya volvió a estar activo
+      set({ products: products.filter((p) => p.id !== id) });
+    } catch (error) {
+      console.error('Error al restaurar producto:', error.message);
       throw error;
     }
   },
