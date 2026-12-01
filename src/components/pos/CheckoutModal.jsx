@@ -8,6 +8,8 @@ import {
   Wallet,
   Send,
   MessageCircle,
+  Copy,
+  Check,
 } from "lucide-react";
 import { supabase } from "../../services/supabase";
 import { useCartStore } from "../../store/cartStore";
@@ -26,6 +28,7 @@ export default function CheckoutModal({ isOpen, onClose }) {
   const [wantsWhatsApp, setWantsWhatsApp] = useState(false);
   const [customerPhone, setCustomerPhone] = useState("");
   const [lastSaleReceipt, setLastSaleReceipt] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   const tasa = parseFloat(tasaBcv) || 1;
   const subtotalUsd = getSubtotal();
@@ -82,9 +85,8 @@ export default function CheckoutModal({ isOpen, onClose }) {
     return digits;
   };
 
-  const openWhatsAppReceipt = (receiptData, phoneInput) => {
-    if (!receiptData) return;
-
+  const buildReceiptText = (receiptData) => {
+    if (!receiptData) return "";
     const {
       fecha,
       items,
@@ -115,7 +117,7 @@ export default function CheckoutModal({ isOpen, onClose }) {
       })
       .join("\n");
 
-    const mensaje = [
+    return [
       `🧾 *ABASTO ELIOMAR*`,
       `Comprobante de Compra`,
       `📅 ${fechaStr} - ${horaStr}`,
@@ -130,15 +132,40 @@ export default function CheckoutModal({ isOpen, onClose }) {
       `--------------------------`,
       `¡Gracias por su compra!`,
     ].join("\n");
+  };
+
+  const openWhatsAppReceipt = (receiptData, phoneInput) => {
+    const mensaje = buildReceiptText(receiptData);
+    if (!mensaje) return;
 
     const encodedText = encodeURIComponent(mensaje);
     const formattedPhone = formatVenezuelaPhone(phoneInput);
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-    const whatsappUrl = formattedPhone
-      ? `https://wa.me/${formattedPhone}?text=${encodedText}`
-      : `https://wa.me/?text=${encodedText}`;
+    if (isMobile) {
+      const mobileUrl = formattedPhone
+        ? `https://wa.me/${formattedPhone}?text=${encodedText}`
+        : `https://wa.me/?text=${encodedText}`;
+      window.open(mobileUrl, "_blank");
+    } else {
+      // En PC va directo a WhatsApp Web sin pantalla intermedia y reutiliza la misma pestaña
+      const webUrl = formattedPhone
+        ? `https://web.whatsapp.com/send?phone=${formattedPhone}&text=${encodedText}`
+        : `https://web.whatsapp.com/send?text=${encodedText}`;
+      window.open(webUrl, "pos_whatsapp_tab");
+    }
+  };
 
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+  const handleCopyReceipt = async () => {
+    const mensaje = buildReceiptText(lastSaleReceipt);
+    if (!mensaje) return;
+    try {
+      await navigator.clipboard.writeText(mensaje);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch (err) {
+      console.error("No se pudo copiar:", err);
+    }
   };
 
   const handlePayment = async () => {
@@ -227,6 +254,7 @@ export default function CheckoutModal({ isOpen, onClose }) {
     setWantsWhatsApp(false);
     setCustomerPhone("");
     setLastSaleReceipt(null);
+    setCopied(false);
     onClose();
   };
 
@@ -353,16 +381,35 @@ export default function CheckoutModal({ isOpen, onClose }) {
                   placeholder="0414 / 0412 / 0424..."
                   className="w-full bg-gray-900 border border-gray-700 text-white rounded-xl px-4 py-3 outline-none focus:border-emerald-500 transition-colors text-sm"
                 />
-                <button
-                  type="button"
-                  onClick={() =>
-                    openWhatsAppReceipt(lastSaleReceipt, customerPhone)
-                  }
-                  className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg shadow-emerald-600/20"
-                >
-                  <Send className="w-5 h-5" />
-                  Enviar Recibo por WhatsApp
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openWhatsAppReceipt(lastSaleReceipt, customerPhone)
+                    }
+                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg shadow-emerald-600/20 text-sm"
+                  >
+                    <Send className="w-4 h-4" />
+                    Abrir Chat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyReceipt}
+                    className="w-full bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-colors text-sm"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-4 h-4 text-emerald-400" />
+                        <span className="text-emerald-400">¡Copiado!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" />
+                        <span>Copiar Recibo</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             ) : (
               <button
