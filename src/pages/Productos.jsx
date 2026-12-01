@@ -8,7 +8,7 @@ import ProductModal from "../components/inventory/ProductModal";
 export default function Productos() {
   const { products, isLoading, fetchProducts, deleteProduct, updateProduct } =
     useProductStore();
-  const { tasaBcv, setTasaBcv } = useConfigStore();
+  const { tasaBcv, setTasaBcv, fetchTasaBcv } = useConfigStore();
   const { profile } = useAuthStore();
   const isAdmin = profile?.rol === "admin";
 
@@ -16,6 +16,11 @@ export default function Productos() {
   const [tasaInput, setTasaInput] = useState(String(tasaBcv || ""));
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+
+  useEffect(() => {
+    fetchProducts();
+    fetchTasaBcv();
+  }, [fetchProducts, fetchTasaBcv]);
 
   useEffect(() => {
     fetchProducts();

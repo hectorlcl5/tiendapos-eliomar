@@ -5,11 +5,20 @@ import TurnManager from "../components/pos/TurnManager";
 import ProductSearch from "../components/pos/ProductSearch";
 import TicketCart from "../components/pos/TicketCart";
 import CheckoutModal from "../components/pos/CheckoutModal";
+import { useConfigStore } from "../store/configStore";
 
 export default function Ventas() {
   const { user } = useAuthStore();
   const { activeSession, isLoadingSession, checkActiveSession } = usePosStore();
+  const { fetchTasaBcv } = useConfigStore();
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+
+  useEffect(() => {
+    fetchTasaBcv();
+    if (user?.id) {
+      checkActiveSession(user.id);
+    }
+  }, [user, checkActiveSession, fetchTasaBcv]);
 
   useEffect(() => {
     if (user?.id) {
